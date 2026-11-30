@@ -134,10 +134,31 @@ $(_BUILD_STAMP): FORCE | $(TMP)
 	@printf '%s\n' '$(_BUILD_ID)' | cmp -s - $@ || printf '%s\n' '$(_BUILD_ID)' > $@
 
 
+### Kernel base tracking #####################################################
+
+# The ROM name doesn't identify the kernel base it was built with, and the
+# base file's mtime can't be trusted either (one copied out of a Docker image
+# may well be older than an existing ROM). So record the base's path and
+# checksum in a stamp file that the ROM target depends on: pointing
+# NEXTOR_BASE at a different file, or replacing the file's contents, then
+# forces the ROM to be recombined instead of leaving a stale one in bin/.
+# (cksum rather than md5sum/sha*sum because it's POSIX, hence always there.)
+ifneq ($(strip $(NEXTOR_BASE)),)
+_BASE_ID := $(NEXTOR_BASE) $(wordlist 1,2,$(shell cksum < '$(NEXTOR_BASE)'))
+endif
+_BASE_STAMP := $(TMP)/.base-id
+
+# Rewrite the stamp only when the id actually changes, so its mtime (and hence
+# the rebuild) is triggered only on a real change. FORCE makes the recipe run
+# every build to perform the check.
+$(_BASE_STAMP): FORCE | $(TMP)
+	@printf '%s\n' '$(_BASE_ID)' | cmp -s - $@ || printf '%s\n' '$(_BASE_ID)' > $@
+
+
 ### Top-level targets ########################################################
 
-# Set explicitly: the build-flag stamp rule above is the first target in the
-# file, so without this `make` with no arguments would build only the stamp.
+# Set explicitly: the stamp rules above are the first targets in the file, so
+# without this `make` with no arguments would build only a stamp.
 .DEFAULT_GOAL := all
 
 .PHONY: all rom ram clean clean-bin distclean setup FORCE
@@ -169,7 +190,7 @@ $(TMP)/chgbnk.bin: chgbnk.asm | $(TMP)
 $(TMP)/256.bytes: | $(TMP)
 	dd if=/dev/zero of=$@ bs=1 count=256
 
-$(ROM): $(TMP)/driver.bin $(TMP)/chgbnk.bin $(TMP)/256.bytes | $(BIN)
+$(ROM): $(TMP)/driver.bin $(TMP)/chgbnk.bin $(TMP)/256.bytes $(_BASE_STAMP) | $(BIN)
 	cat $(TMP)/256.bytes $(TMP)/driver.bin > $(TMP)/_driver.padded.bin
 	$(MKNEXROM) $(NEXTOR_BASE) $@ /d:$(TMP)/_driver.padded.bin /m:$(TMP)/chgbnk.bin
 	rm -f $(TMP)/_driver.padded.bin
