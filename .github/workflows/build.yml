@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 # The Nextor dev Docker image supplies the whole toolchain (N80, mknexrom), the
-# Nextor SDK and the kernel base files, so CI just runs the build inside it via
+# Nextor SDK and the kernel base file, so CI just runs the build inside it via
 # docker-build.sh — no .NET, Nestor80 download, Nextor checkout, mknexrom build
 # or kernel-base build needed.
 #
@@ -28,7 +28,7 @@ permissions:
 #     while targeting a prerelease). Bump NEXTOR_IMAGE below when moving to a
 #     new kernel version, together with the external/Nextor submodule pin.
 env:
-  NEXTOR_IMAGE: ghcr.io/konamiman/nextor-dev:3.0.0-beta1
+  NEXTOR_IMAGE: ghcr.io/konamiman/nextor-dev:3.0.1
 
 jobs:
   build:
@@ -40,33 +40,22 @@ jobs:
         with:
           submodules: false
 
-      # The image provides the SDK and kernel base files; docker-build.sh runs
-      # build-all.sh inside it, which builds the ROM driver against every
-      # base-file variant the image ships plus the RAM driver, writing the
-      # outputs to bin/ owned by the runner user.
-      - name: Build ROM and RAM drivers against every kernel base variant
-        run: ./docker-build.sh --image "$NEXTOR_IMAGE" --variant all
+      # The image provides the SDK and the kernel base file; docker-build.sh
+      # runs make inside it, writing the outputs to bin/ owned by the runner
+      # user.
+      - name: Build the ROM and RAM drivers
+        run: ./docker-build.sh --image "$NEXTOR_IMAGE" rom ram
 
-      # One ROM for each of the twelve kernel base variants, plus the RAM
-      # driver: 13 files in all. (There is no NO_UNDOC form of the RAM
-      # driver: it would be byte-identical to the regular one, see the
-      # Makefile.)
-      - name: Confirm all 13 outputs were produced
+      # The ROM driver and the RAM driver: 2 files in all.
+      - name: Confirm both outputs were produced
         run: |
           set -e
-          n=0
-          for base in "" .NO_UNDOC .SHIFT_INV .CTRL_INV .NO_UNDOC.SHIFT_INV .NO_UNDOC.CTRL_INV \
-                      .KANJI_INV .NO_UNDOC.KANJI_INV .SHIFT_INV.KANJI_INV .CTRL_INV.KANJI_INV \
-                      .NO_UNDOC.SHIFT_INV.KANJI_INV .NO_UNDOC.CTRL_INV.KANJI_INV; do
-            f="$(ls bin/Nextor-*.TurboRFDD${base}.ROM 2>/dev/null || true)"
-            [ -n "$f" ] && [ -s "$f" ] || { echo "Missing or empty: bin/Nextor-*.TurboRFDD${base}.ROM"; exit 1; }
-            n=$((n + 1))
-          done
+          f="$(ls bin/Nextor-*.TurboRFDD.ROM 2>/dev/null || true)"
+          [ -n "$f" ] && [ -s "$f" ] || { echo "Missing or empty: bin/Nextor-*.TurboRFDD.ROM"; exit 1; }
           [ -s bin/turbofdd.drv ] || { echo "Missing or empty: bin/turbofdd.drv"; exit 1; }
-          n=$((n + 1))
           total=$(ls bin/*.ROM bin/*.drv | wc -l)
-          [ "$total" -eq 13 ] || { echo "Expected 13 outputs in bin/, found $total"; ls bin; exit 1; }
-          echo "OK: $n outputs present and non-empty"
+          [ "$total" -eq 2 ] || { echo "Expected 2 outputs in bin/, found $total"; ls bin; exit 1; }
+          echo "OK: 2 outputs present and non-empty"
 
       - name: Upload outputs
         uses: actions/upload-artifact@v4
