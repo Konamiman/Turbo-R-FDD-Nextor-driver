@@ -100,7 +100,7 @@ The [`nextor-dev`](https://github.com/Konamiman/Nextor/pkgs/container/nextor-dev
 
 Images built after [Nextor PR #286](https://github.com/Konamiman/Nextor/pull/286) ship a single kernel base file, which doesn't use undocumented Z80 instructions. Older images (up to and including `3.0.0-r2`) ship several, and the one that doesn't use them is `kernel_base.NO_UNDOC.dat`. `docker-build.sh` uses the `.NO_UNDOC` base file whenever the image has one, so the ROM is free of undocumented instructions with either kind of image. Run `./docker-build.sh --help` for the details.
 
-The image tag used by default is the kernel version this driver is built for (`3.0.0-beta1`); override it with `--image <ref>` or the `NEXTOR_IMAGE` environment variable. Note that the image's `latest` tag tracks stable kernel releases only, so it is not what you want while the driver targets a prerelease.
+The image tag used by default is the kernel version this driver is built for (`3.0.1`); override it with `--image <ref>` or the `NEXTOR_IMAGE` environment variable. Note that the image's `latest` tag tracks stable kernel releases only, so it is not what you want while the driver targets a prerelease.
 
 Extra arguments are passed straight through to `make`, so the wrapper covers the RAM driver and the FDC slot override too: `./docker-build.sh ram` builds `bin/turbofdd.drv`, the RAM driver, which doesn't need a kernel base; and `./docker-build.sh FDC_SLOT=8Fh` overrides the FDC slot for the ROM build.
 
@@ -111,7 +111,7 @@ Extra arguments are passed straight through to `make`, so the wrapper covers the
 The build needs a Nextor kernel base file, supplied via `NEXTOR_BASE`:
 
 ```sh
-NEXTOR_BASE=/path/to/Nextor-3.0.0.base.dat make
+NEXTOR_BASE=/path/to/Nextor-3.0.1.base.dat make
 ```
 
 That produces the ROM in the `bin/` directory (the version in its name comes from the SDK's `nextor-kernel-version.txt`, not from the base filename).
@@ -125,7 +125,7 @@ NEXTOR_BASE=/path/to/Nextor-3.0.0.base.NO_UNDOC.dat make
 To target a non-default FDC slot, add `FDC_SLOT=<value>`:
 
 ```sh
-NEXTOR_BASE=/path/to/Nextor-3.0.0.base.dat FDC_SLOT=8Fh make    # slot 3-3
+NEXTOR_BASE=/path/to/Nextor-3.0.1.base.dat FDC_SLOT=8Fh make    # slot 3-3
 ```
 
 #### RAM driver
